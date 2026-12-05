@@ -215,7 +215,8 @@ func getMostSimilarDocs(ctx context.Context, queryVectors, negativeVector []floa
 		go func(subSlice []*Document) {
 			defer wg.Done()
 			for _, doc := range subSlice {
-				// Stop work if another goroutine encountered an error.
+				// Stop work if the context is canceled (either upstream or due
+				// to another goroutine having encountered an error).
 				if ctx.Err() != nil {
 					return
 				}
