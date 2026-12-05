@@ -13,16 +13,21 @@ vNext
 - Added `Collection.ListIDs()` to list the IDs of all documents in a collection (PR [#105](https://github.com/philippgille/chromem-go/pull/105) by [@clocklear](https://github.com/clocklear))
   - Fixes issue [#103](https://github.com/philippgille/chromem-go/issues/103)
 - Added constant for `gemini-embedding-001` model (PR [#113](https://github.com/philippgille/chromem-go/pull/113) by [@scotteveritt](https://github.com/scotteveritt))
+- Added `Collection.ListDocuments()`, `ListDocumentsShallow()`, and `ListDocumentsPartial()` to retrieve all documents with full, shallow, or partial copies, respectively, and `Collection.GetByMetadata()` to retrieve documents by metadata (PR [#118](https://github.com/philippgille/chromem-go/pull/118) by [@RuntimeRacer](https://github.com/RuntimeRacer))
+- Added `WhereContains` and `WhereNotContains` constants for document filters (PR [#131](https://github.com/philippgille/chromem-go/pull/131))
+- Added `NewEmbeddingFuncLlmman()` for creating embeddings with llmman (PR [#137](https://github.com/philippgille/chromem-go/pull/137) by [@ericcurtin](https://github.com/ericcurtin))
 
 ### Improved
 
 - Added code comments to clarify OpenAI default embedding func (PR [#109](https://github.com/philippgille/chromem-go/pull/109))
 - Switched from Ollama's OpenAI-compatible embedding endpoint to their "native" one (PR [#115](https://github.com/philippgille/chromem-go/pull/115) by [@hungrymonkey](https://github.com/hungrymonkey))
   - This requires at least Ollama [v0.3.4](https://github.com/ollama/ollama/releases/tag/v0.3.4) from 2024-08-06.
+- Made query result metadata and embeddings copies of the original document fields, so they can be modified without affecting the collection (PR [#130](https://github.com/philippgille/chromem-go/pull/130))
 
 ### Fixed
 
-- Fixed similarity searches returning empty or partial results instead of context cancellation and deadline errors when stopped (PR [#138](https://github.com/philippgille/chromem-go/pull/138) by [@allenflux](https://github.com/allenflux))
+- Fixed similarity searches returning empty or partial results instead of context cancellation and deadline errors when stopped (PR [#138](https://github.com/philippgille/chromem-go/pull/138) by [@allenflux](https://github.com/allenflux) and [#144](https://github.com/philippgille/chromem-go/pull/144))
+- Fixed document additions returning success instead of context cancellation and deadline errors when stopped (PR [#145](https://github.com/philippgille/chromem-go/pull/145))
 
 v0.7.0 (2024-09-01)
 -------------------
