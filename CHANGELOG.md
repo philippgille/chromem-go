@@ -22,7 +22,7 @@ vNext
 
 ### Fixed
 
-- Return context cancellation and deadline errors when a similarity search stops, instead of reporting empty or partial results as successful.
+- Fixed similarity searches returning empty or partial results instead of context cancellation and deadline errors when stopped (PR [#138](https://github.com/philippgille/chromem-go/pull/138) by [@allenflux](https://github.com/allenflux))
 
 v0.7.0 (2024-09-01)
 -------------------
