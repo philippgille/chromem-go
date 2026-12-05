@@ -311,6 +311,130 @@ func TestCollection_AddConcurrently_Error(t *testing.T) {
 	}
 }
 
+func TestCollection_AddDocumentsContextErrors(t *testing.T) {
+	canceled, cancel := context.WithCancel(context.Background())
+	cancel()
+	expired, cancelDeadline := context.WithDeadline(context.Background(), time.Unix(0, 0))
+	defer cancelDeadline()
+
+	contexts := []struct {
+		name   string
+		ctx    context.Context
+		expErr error
+	}{
+		{
+			name:   "active",
+			ctx:    context.Background(),
+			expErr: nil,
+		},
+		{
+			name:   "canceled",
+			ctx:    canceled,
+			expErr: context.Canceled,
+		},
+		{
+			name:   "expired",
+			ctx:    expired,
+			expErr: context.DeadlineExceeded,
+		},
+	}
+	adds := []struct {
+		name string
+		run  func(context.Context, *Collection) error
+	}{
+		{
+			name: "Add",
+			run: func(ctx context.Context, c *Collection) error {
+				return c.Add(ctx, []string{"doc"}, [][]float32{{1.0, 0.0}}, nil, nil)
+			},
+		},
+		{
+			name: "AddConcurrently",
+			run: func(ctx context.Context, c *Collection) error {
+				return c.AddConcurrently(ctx, []string{"doc"}, [][]float32{{1.0, 0.0}}, nil, nil, 1)
+			},
+		},
+		{
+			name: "AddDocuments",
+			run: func(ctx context.Context, c *Collection) error {
+				return c.AddDocuments(ctx, []Document{{ID: "doc", Embedding: []float32{1.0, 0.0}}}, 1)
+			},
+		},
+	}
+	for _, add := range adds {
+		for _, tc := range contexts {
+			t.Run(add.name+"/"+tc.name, func(t *testing.T) {
+				c, err := NewDB().CreateCollection("context-errors", nil, nil)
+				if err != nil {
+					t.Fatal("expected no error, got", err)
+				}
+				if c == nil {
+					t.Fatal("expected collection, got nil")
+				}
+				err = add.run(tc.ctx, c)
+				if !errors.Is(err, tc.expErr) {
+					t.Fatal("expected error", tc.expErr, "got", err)
+				}
+				expCount := 0
+				if tc.expErr == nil {
+					expCount = 1
+				}
+				if c.Count() != expCount {
+					t.Fatal("expected", expCount, "documents, got", c.Count())
+				}
+			})
+		}
+	}
+}
+
+func TestCollection_AddDocumentsCanceledDuringEmbedding(t *testing.T) {
+	embeddingErr := errors.New("embedding failed")
+	tt := []struct {
+		name         string
+		embeddingErr error
+		expErr       error
+		expCount     int
+	}{
+		{
+			name:         "embedding succeeds",
+			embeddingErr: nil,
+			expErr:       context.Canceled,
+			expCount:     1,
+		},
+		{
+			name:         "embedding fails",
+			embeddingErr: embeddingErr,
+			expErr:       embeddingErr,
+			expCount:     0,
+		},
+	}
+	for _, tc := range tt {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			// Cancel while a document is being added, without relying on timing.
+			embeddingFunc := func(_ context.Context, _ string) ([]float32, error) {
+				cancel()
+				return []float32{1.0, 0.0}, tc.embeddingErr
+			}
+			c, err := NewDB().CreateCollection("context-errors", nil, embeddingFunc)
+			if err != nil {
+				t.Fatal("expected no error, got", err)
+			}
+			if c == nil {
+				t.Fatal("expected collection, got nil")
+			}
+			err = c.AddDocuments(ctx, []Document{{ID: "doc", Content: "hello world"}}, 1)
+			if !errors.Is(err, tc.expErr) {
+				t.Fatal("expected error", tc.expErr, "got", err)
+			}
+			if c.Count() != tc.expCount {
+				t.Fatal("expected", tc.expCount, "documents, got", c.Count())
+			}
+		})
+	}
+}
+
 func TestCollection_QueryError(t *testing.T) {
 	// Create collection
 	db := NewDB()
