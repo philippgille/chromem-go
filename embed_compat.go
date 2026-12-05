@@ -72,6 +72,22 @@ func NewEmbeddingFuncMixedbread(apiKey string, model EmbeddingModelMixedbread) E
 	return NewEmbeddingFuncOpenAICompat(baseURLMixedbread, apiKey, string(model), nil)
 }
 
+const (
+	// The AssetFeed API serves the OpenAI embeddings format below this base URL.
+	baseURLAssetFeed = "https://api.assetfeed.com/api/v1/models"
+	// Currently there's only one. Let's turn this into a pseudo-enum as soon as there are more.
+	embeddingModelAssetFeed = "assetfeed/assetfeed-embed-v1"
+)
+
+// NewEmbeddingFuncAssetFeed returns a function that creates embeddings for a text
+// using the AssetFeed API (https://assetfeed.com/models/embeddings).
+// The model returns 1024 dimensions by default. The function sends one text per request.
+func NewEmbeddingFuncAssetFeed(apiKey string) EmbeddingFunc {
+	// The docs don't state whether the vectors are normalized, so let the
+	// OpenAI compat function detect it on the first request.
+	return NewEmbeddingFuncOpenAICompat(baseURLAssetFeed, apiKey, embeddingModelAssetFeed, nil)
+}
+
 const baseURLLocalAI = "http://localhost:8080/v1"
 
 // NewEmbeddingFuncLocalAI returns a function that creates embeddings for a text

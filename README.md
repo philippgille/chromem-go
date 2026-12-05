@@ -147,6 +147,7 @@ For the full interface see the Godoc: <https://pkg.go.dev/github.com/philippgill
     - [X] [Mistral](https://docs.mistral.ai/platform/endpoints/#embedding-models)
     - [X] [Jina](https://jina.ai/embeddings)
     - [X] [mixedbread.ai](https://www.mixedbread.ai/)
+    - [X] [AssetFeed](https://assetfeed.com/models/embeddings)
   - Local:
     - [X] [Ollama](https://github.com/ollama/ollama)
     - [X] [llmman](https://github.com/llmmanorg/llmman) (Ollama-compatible API)
