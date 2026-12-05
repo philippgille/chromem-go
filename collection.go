@@ -222,7 +222,8 @@ func (c *Collection) AddDocuments(ctx context.Context, documents []Document, con
 		go func(doc Document) {
 			defer wg.Done()
 
-			// Don't even start if another goroutine already failed.
+			// Don't start if the context is canceled (either upstream or due
+			// to another goroutine having encountered an error).
 			if ctx.Err() != nil {
 				return
 			}
@@ -241,7 +242,10 @@ func (c *Collection) AddDocuments(ctx context.Context, documents []Document, con
 
 	wg.Wait()
 
-	return sharedErr
+	if sharedErr != nil {
+		return sharedErr
+	}
+	return ctx.Err()
 }
 
 // AddDocument adds a document to the collection.
