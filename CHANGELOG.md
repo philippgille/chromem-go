@@ -29,6 +29,10 @@ vNext
 - Fixed similarity searches returning empty or partial results instead of context cancellation and deadline errors when stopped (PR [#138](https://github.com/philippgille/chromem-go/pull/138) by [@allenflux](https://github.com/allenflux) and [#144](https://github.com/philippgille/chromem-go/pull/144))
 - Fixed document additions returning success instead of context cancellation and deadline errors when stopped (PR [#145](https://github.com/philippgille/chromem-go/pull/145))
 
+### Fixed
+
+- Copy document metadata when adding it to a collection, so later changes to the caller's map do not change stored documents or query filters.
+
 v0.7.0 (2024-09-01)
 -------------------
 
