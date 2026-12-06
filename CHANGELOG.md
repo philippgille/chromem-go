@@ -29,6 +29,10 @@ vNext
 - Fixed similarity searches returning empty or partial results instead of context cancellation and deadline errors when stopped (PR [#138](https://github.com/philippgille/chromem-go/pull/138) by [@allenflux](https://github.com/allenflux) and [#144](https://github.com/philippgille/chromem-go/pull/144))
 - Fixed document additions returning success instead of context cancellation and deadline errors when stopped (PR [#145](https://github.com/philippgille/chromem-go/pull/145))
 
+### Fixed
+
+- Reject mismatched query and negative embedding dimensions in subtract-mode queries instead of panicking or accepting invalid vectors.
+
 v0.7.0 (2024-09-01)
 -------------------
 
