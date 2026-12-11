@@ -251,6 +251,7 @@ func (c *Collection) AddDocuments(ctx context.Context, documents []Document, con
 // AddDocument adds a document to the collection.
 // If the document doesn't have an embedding, it will be created using the collection's
 // embedding function.
+// If the caller provides an embedding, AddDocument stores a copy.
 func (c *Collection) AddDocument(ctx context.Context, doc Document) error {
 	if doc.ID == "" {
 		return errors.New("document ID is empty")
@@ -273,10 +274,10 @@ func (c *Collection) AddDocument(ctx context.Context, doc Document) error {
 			return fmt.Errorf("couldn't create embedding of document: %w", err)
 		}
 		doc.Embedding = embedding
+	} else if isNormalized(doc.Embedding) {
+		doc.Embedding = slices.Clone(doc.Embedding)
 	} else {
-		if !isNormalized(doc.Embedding) {
-			doc.Embedding = normalizeVector(doc.Embedding)
-		}
+		doc.Embedding = normalizeVector(doc.Embedding)
 	}
 
 	c.documentsLock.Lock()
