@@ -425,9 +425,18 @@ func (c *Collection) Delete(_ context.Context, where, whereDocument map[string]s
 	c.documentsLock.Lock()
 	defer c.documentsLock.Unlock()
 
-	if where != nil || whereDocument != nil {
-		// metadata + content filters
-		filteredDocs := filterDocs(c.documents, where, whereDocument)
+	if len(where) > 0 || len(whereDocument) > 0 {
+		// metadata + content filters, limited to the given IDs if there are any
+		docs := c.documents
+		if len(ids) > 0 {
+			docs = make(map[string]*Document, len(ids))
+			for _, id := range ids {
+				if doc, ok := c.documents[id]; ok {
+					docs[id] = doc
+				}
+			}
+		}
+		filteredDocs := filterDocs(docs, where, whereDocument)
 		for _, doc := range filteredDocs {
 			docIDs = append(docIDs, doc.ID)
 		}
