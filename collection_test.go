@@ -1056,6 +1056,52 @@ func TestCollection_Delete(t *testing.T) {
 	checkCount(0)
 }
 
+func TestCollection_Delete_IDsWithFilters(t *testing.T) {
+	ctx := context.Background()
+	db := NewDB()
+	embeddingFunc := func(_ context.Context, _ string) ([]float32, error) {
+		return []float32{-0.40824828, 0.40824828, 0.81649655}, nil
+	}
+	c, err := db.CreateCollection("test", nil, embeddingFunc)
+	if err != nil {
+		t.Fatal("expected no error, got", err)
+	}
+	ids := []string{"1", "2", "3", "4"}
+	metadatas := []map[string]string{{"foo": "bar"}, {"foo": "bar"}, {"foo": "bar"}, {"e": "f"}}
+	contents := []string{"hello world", "hello welt", "bonjour le monde", "hola mundo"}
+	if err := c.Add(ctx, ids, nil, metadatas, contents); err != nil {
+		t.Fatal("expected nil, got", err)
+	}
+
+	checkIDs := func(expected ...string) {
+		t.Helper()
+		got := c.ListIDs(ctx)
+		slices.Sort(got)
+		if !slices.Equal(got, expected) {
+			t.Fatalf("expected IDs %v, got %v", expected, got)
+		}
+	}
+
+	// An empty, non-nil where map must not turn an ID deletion into a deletion
+	// of all documents.
+	if err := c.Delete(ctx, map[string]string{}, nil, "4"); err != nil {
+		t.Fatal("expected nil, got", err)
+	}
+	checkIDs("1", "2", "3")
+
+	// With a metadata filter, only the given IDs that match the filter are deleted.
+	if err := c.Delete(ctx, map[string]string{"foo": "bar"}, nil, "1", "4"); err != nil {
+		t.Fatal("expected nil, got", err)
+	}
+	checkIDs("2", "3")
+
+	// With a content filter, only the given IDs that match the filter are deleted.
+	if err := c.Delete(ctx, nil, map[string]string{WhereContains: "hello"}, "3"); err != nil {
+		t.Fatal("expected nil, got", err)
+	}
+	checkIDs("2", "3")
+}
+
 // TestCloneDocument verifies that cloneDocument creates a deep copy of the Document.
 func TestCloneDocument(t *testing.T) {
 	orig := &Document{
