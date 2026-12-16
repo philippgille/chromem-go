@@ -74,3 +74,26 @@ func TestNewEmbeddingFuncOllama(t *testing.T) {
 		t.Fatal("expected res", wantRes, "got", res)
 	}
 }
+
+func TestOllamaEmptyEmbedding(t *testing.T) {
+	for _, response := range []string{`{"embeddings":[]}`, `{"embeddings":[[]]}`, `{"embeddings":[null]}`} {
+		t.Run(response, func(t *testing.T) {
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				_, _ = io.WriteString(w, response)
+			}))
+			defer ts.Close()
+
+			embed := NewEmbeddingFuncOllama("model-small", ts.URL)
+			c, err := NewDB().CreateCollection("test", nil, embed)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := c.AddDocument(context.Background(), Document{ID: "1", Content: "hello"}); err == nil {
+				t.Fatal("expected an error for an empty embedding")
+			}
+			if c.Count() != 0 {
+				t.Fatal("document with an empty embedding was added")
+			}
+		})
+	}
+}

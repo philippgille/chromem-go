@@ -79,7 +79,7 @@ func NewEmbeddingFuncOllama(model string, baseURLOllama string) EmbeddingFunc {
 		}
 
 		// Check if the response contains embeddings.
-		if len(embeddingResponse.Embeddings) == 0 {
+		if len(embeddingResponse.Embeddings) == 0 || len(embeddingResponse.Embeddings[0]) == 0 {
 			return nil, errors.New("no embeddings found in the response")
 		}
 
