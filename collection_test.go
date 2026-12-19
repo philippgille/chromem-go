@@ -1329,3 +1329,48 @@ func randomString(r *rand.Rand, n int) string {
 	}
 	return string(b)
 }
+
+// An embedding function can return an all-zero vector (e.g. for an empty or
+// whitespace-only text). Such a document must not turn into NaNs and displace
+// valid documents from the results.
+func TestCollection_QueryZeroVectorDocument(t *testing.T) {
+	ctx := context.Background()
+
+	db := NewDB()
+	c, err := db.CreateCollection("test", nil, nil)
+	if err != nil {
+		t.Fatal("expected no error, got", err)
+	}
+	err = c.AddDocuments(ctx, []Document{
+		{ID: "zero", Content: "", Embedding: []float32{0, 0, 0}},
+		{ID: "real", Content: "hello", Embedding: []float32{0.1, 0.2, 0.3}},
+	}, 1)
+	if err != nil {
+		t.Fatal("expected no error, got", err)
+	}
+
+	// The order in which documents are scored is not deterministic, so repeat.
+	for i := 0; i < 100; i++ {
+		res, err := c.QueryEmbedding(ctx, []float32{0.1, 0.2, 0.3}, 1, nil, nil)
+		if err != nil {
+			t.Fatal("expected no error, got", err)
+		}
+		if len(res) != 1 || res[0].ID != "real" {
+			t.Fatalf("expected only the non-zero document, got %+v", res)
+		}
+		if res[0].Similarity != res[0].Similarity { // NaN
+			t.Fatal("expected a valid similarity, got NaN")
+		}
+	}
+
+	// Querying with a zero vector must not produce NaN similarities either.
+	res, err := c.QueryEmbedding(ctx, []float32{0, 0, 0}, 2, nil, nil)
+	if err != nil {
+		t.Fatal("expected no error, got", err)
+	}
+	for _, r := range res {
+		if r.Similarity != r.Similarity {
+			t.Fatalf("expected a valid similarity for %q, got NaN", r.ID)
+		}
+	}
+}

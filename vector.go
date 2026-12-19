@@ -33,6 +33,11 @@ func normalizeVector(v []float32) []float32 {
 	norm = float32(math.Sqrt(float64(norm)))
 
 	res := make([]float32, len(v))
+	// A zero vector can't be normalized (0/0 is NaN, which would break the
+	// ranking). Keep it as zeros so that its similarity is 0.
+	if norm == 0 {
+		return res
+	}
 	for i, val := range v {
 		res[i] = val / norm
 	}
