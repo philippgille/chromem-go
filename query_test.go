@@ -2,6 +2,7 @@ package chromem
 
 import (
 	"context"
+	"math"
 	"reflect"
 	"slices"
 	"testing"
@@ -166,6 +167,57 @@ func TestNegative(t *testing.T) {
 		// Some Idle Game
 		if res[2].ID != "3" {
 			t.Fatalf("expected document with ID 3, got %s", res[2].ID)
+		}
+	})
+
+	t.Run("NEGATIVE_MODE_SUBTRACT variants", func(t *testing.T) {
+		query := testEmbeddings["search_query: town"]
+		negative := testEmbeddings["search_query: idle"]
+		scaledQuery := make([]float32, len(query))
+		for i, v := range query {
+			scaledQuery[i] = 20 * v
+		}
+
+		want, err := c.QueryWithOptions(ctx, QueryOptions{
+			QueryEmbedding: query,
+			NResults:       c.Count(),
+			Negative:       NegativeQueryOptions{Embedding: negative, Mode: NEGATIVE_MODE_SUBTRACT},
+		})
+		if err != nil {
+			t.Fatal("expected no error, got", err)
+		}
+
+		// None of these should change the result.
+		for name, options := range map[string]QueryOptions{
+			"unnormalized query": {
+				QueryEmbedding: scaledQuery,
+				Negative:       NegativeQueryOptions{Embedding: negative, Mode: NEGATIVE_MODE_SUBTRACT},
+			},
+			"default mode": {
+				QueryEmbedding: query,
+				Negative:       NegativeQueryOptions{Embedding: negative},
+			},
+			"filter threshold": {
+				QueryEmbedding: query,
+				Negative:       NegativeQueryOptions{Embedding: negative, Mode: NEGATIVE_MODE_SUBTRACT, FilterThreshold: 0.5},
+			},
+		} {
+			t.Run(name, func(t *testing.T) {
+				options.NResults = c.Count()
+				got, err := c.QueryWithOptions(ctx, options)
+				if err != nil {
+					t.Fatal("expected no error, got", err)
+				}
+				if len(got) != len(want) {
+					t.Fatalf("expected %d results, got %d", len(want), len(got))
+				}
+				for i := range want {
+					if got[i].ID != want[i].ID || math.Abs(float64(got[i].Similarity-want[i].Similarity)) > 1e-5 {
+						t.Errorf("result %d: expected ID %s with similarity %v, got ID %s with similarity %v",
+							i, want[i].ID, want[i].Similarity, got[i].ID, got[i].Similarity)
+					}
+				}
+			})
 		}
 	})
 
