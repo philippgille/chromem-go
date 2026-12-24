@@ -74,6 +74,7 @@ type QueryOptions struct {
 
 type NegativeQueryOptions struct {
 	// Mode is the mode to use for the negative text.
+	// If empty, NEGATIVE_MODE_SUBTRACT is used.
 	Mode NegativeMode
 
 	// Text is the text to exclude from the results.
@@ -520,7 +521,8 @@ func (c *Collection) QueryWithOptions(ctx context.Context, options QueryOptions)
 		}
 	}
 
-	negativeFilterThreshold := options.Negative.FilterThreshold
+	// Stays 0 (no filtering) unless the mode is NEGATIVE_MODE_FILTER.
+	var negativeFilterThreshold float32
 	negativeVector := options.Negative.Embedding
 	if len(negativeVector) == 0 && options.Negative.Text != "" {
 		negativeVector, err = c.embed(ctx, options.Negative.Text)
@@ -534,10 +536,15 @@ func (c *Collection) QueryWithOptions(ctx context.Context, options QueryOptions)
 			negativeVector = normalizeVector(negativeVector)
 		}
 
-		if options.Negative.Mode == NEGATIVE_MODE_SUBTRACT {
+		if options.Negative.Mode == NEGATIVE_MODE_SUBTRACT || options.Negative.Mode == "" {
+			// Without this, the effect of the negative depends on the query's magnitude.
+			if !isNormalized(queryVector) {
+				queryVector = normalizeVector(queryVector)
+			}
 			queryVector = subtractVector(queryVector, negativeVector)
 			queryVector = normalizeVector(queryVector)
 		} else if options.Negative.Mode == NEGATIVE_MODE_FILTER {
+			negativeFilterThreshold = options.Negative.FilterThreshold
 			if negativeFilterThreshold == 0 {
 				negativeFilterThreshold = DEFAULT_NEGATIVE_FILTER_THRESHOLD
 			}
